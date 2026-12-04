@@ -22,7 +22,7 @@ Both pipelines share the same test and routing stage; they differ only in what h
 
 [`auto-pr-pull.yml`](../.github/workflows/auto-pr-pull.yml), workflow name "Auto-publish update PRs". Triggered by a successful `brew test-bot` `workflow_run` on any branch starting with `update-` in this repository. It inspects the PR's changed files and routes accordingly:
 
-- **`Formula/` touched** — applies the `pr-pull` label, which hands off to `publish.yml`. The label is applied with `HOMEBREW_TAP_TOKEN` rather than `GITHUB_TOKEN`, because events from `GITHUB_TOKEN` don't trigger downstream workflows.
+- **`Formula/` touched** — dispatches `publish.yml` with the PR number and the tested head SHA. The dispatch uses `GITHUB_TOKEN`, because `workflow_dispatch` is one of the few events from `GITHUB_TOKEN` that still start a workflow.
 - **`Casks/` touched** — squash-merges the PR directly through the API and deletes the branch. Casks have no bottles and need no release, so routing them through `brew pr-pull` would only run unnecessary machinery.
 - **Neither** — logs a warning and does nothing.
 
@@ -50,8 +50,7 @@ sequenceDiagram
     TB-->>PR: Upload bottle artifacts
     TB->>AL: workflow_run completed
     AL->>AL: Formula/ touched
-    AL->>PR: Apply pr-pull label
-    PR->>PB: pull_request_target labeled
+    AL->>PB: workflow_dispatch (PR number, head SHA)
     PB->>PB: Download bottles, upload<br/>to GitHub Release
     PB->>PB: Cherry-pick PR commit,<br/>add bottle annotations
     PB->>PR: Force-push bottle commit<br/>to PR branch
@@ -67,9 +66,9 @@ sequenceDiagram
 
 3. **Test** — See [Test](#test) above. Bottles are built and uploaded.
 
-4. **Route** — See [Route](#route) above. The PR touches `Formula/`, so the `pr-pull` label is applied.
+4. **Route** — See [Route](#route) above. The PR touches `Formula/`, so `publish.yml` is dispatched.
 
-5. **Publish** ([`publish.yml`](../.github/workflows/publish.yml), workflow name "brew pr-pull") — Triggered by the `pr-pull` label. Runs `brew pr-pull`, which downloads the bottle artifacts, uploads the bottle tarballs to a GitHub Release in this tap, cherry-picks the PR commit, and amends it with a `bottle` block. The bottle-annotated commit is force-pushed back to the PR branch, and once GitHub reports the PR mergeable again it is squash-merged via `gh pr merge --squash --delete-branch`.
+5. **Publish** ([`publish.yml`](../.github/workflows/publish.yml), workflow name "brew pr-pull") — Triggered by `workflow_dispatch` with the PR number and, optionally, the expected head SHA, so it can also be run by hand from the Actions tab. Runs `brew pr-pull`, which downloads the bottle artifacts, uploads the bottle tarballs to a GitHub Release in this tap, cherry-picks the PR commit, and amends it with a `bottle` block. The bottle-annotated commit is force-pushed back to the PR branch, and once GitHub reports the PR mergeable again it is squash-merged via `gh pr merge --squash --delete-branch`.
 
 ## Cask pipeline (crypto-tools, qoqa-compta, wiktionary-to-kindle)
 
@@ -117,4 +116,4 @@ sequenceDiagram
 
 3. **Test** — See [Test](#test) above. Tap syntax only; no bottles.
 
-4. **Merge** — See [Route](#route) above. The PR touches `Casks/`, so it is squash-merged directly and the branch is deleted. No label and no human step are involved, and no GitHub Release is created.
+4. **Merge** — See [Route](#route) above. The PR touches `Casks/`, so it is squash-merged directly and the branch is deleted. No human step is involved, and no GitHub Release is created.

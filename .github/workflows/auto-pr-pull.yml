@@ -2,8 +2,8 @@ name: Auto-publish update PRs
 
 # Once "brew test-bot" passes on an automated update-* PR, decide how to
 # publish it based on what it changes:
-#   - Formula updates -> apply the "pr-pull" label, which triggers the
-#     brew pr-pull workflow to build/upload bottles and merge.
+#   - Formula updates -> dispatch the brew pr-pull workflow to upload
+#     bottles and merge.
 #   - Cask updates    -> squash-merge directly. Casks have no bottles and need
 #     no GitHub Release, so the updated .rb on master is all Homebrew needs;
 #     routing them through brew pr-pull would only run unnecessary machinery.
@@ -24,9 +24,13 @@ jobs:
       startsWith(github.event.workflow_run.head_branch, 'update-') &&
       github.event.workflow_run.head_repository.full_name == github.repository
     runs-on: ubuntu-latest
+    permissions:
+      actions: write
     steps:
       - name: Route PR by package type
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        env:
+          DISPATCH_TOKEN: ${{ github.token }}
         with:
           github-token: ${{ secrets.HOMEBREW_TAP_TOKEN }}
           script: |
@@ -61,12 +65,16 @@ jobs:
             const touchesCask = paths.some(p => p.startsWith('Casks/'));
 
             if (touchesFormula) {
-              core.info(`Formula update in PR #${prNumber}; applying pr-pull label`);
-              await github.rest.issues.addLabels({
+              core.info(`Formula update in PR #${prNumber}; dispatching brew pr-pull`);
+              await getOctokit(process.env.DISPATCH_TOKEN).rest.actions.createWorkflowDispatch({
                 owner: context.repo.owner,
                 repo: context.repo.repo,
-                issue_number: prNumber,
-                labels: ['pr-pull'],
+                workflow_id: 'publish.yml',
+                ref: context.payload.repository.default_branch,
+                inputs: {
+                  pull_request: String(prNumber),
+                  head_sha: context.payload.workflow_run.head_sha,
+                },
               });
             } else if (touchesCask) {
               core.info(`Cask update in PR #${prNumber}; squash-merging directly`);

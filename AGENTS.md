@@ -9,7 +9,8 @@ Homebrew tap (`nyg/tap`) for one formula (`Formula/jmxsh.rb`) and three casks (`
 - Leave the formula's `bottle do` block to `brew pr-pull` in `publish.yml`; it regenerates the block on every release.
 - Every cask follows the same template: arm64-only DMG from the upstream release (`depends_on arch: :arm64`), a `postflight` that strips `com.apple.quarantine` because the apps are not notarized, and a caveat pointing at Open Anyway in System Settings → Privacy & Security. Copy an existing cask when adding one.
 - Adding a package also means an update workflow with its own `repository_dispatch` type, the upstream release job that sends it, the README package table, and the tables in `docs/automated-updates.md`.
-- Workflows that must trigger other workflows use `secrets.HOMEBREW_TAP_TOKEN`, since events from `GITHUB_TOKEN` trigger nothing downstream.
+- Workflows that must trigger other workflows use `secrets.HOMEBREW_TAP_TOKEN`, since events from `GITHUB_TOKEN` trigger nothing downstream. The exception is `workflow_dispatch`, which `GITHUB_TOKEN` can send: `auto-pr-pull.yml` dispatches `publish.yml` that way.
+- No `pull_request_target`: GitHub blocks it by default in public repositories.
 
 ## Checks
 
