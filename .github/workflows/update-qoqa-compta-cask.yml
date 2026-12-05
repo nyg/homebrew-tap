@@ -1,4 +1,4 @@
-name: Update cask
+name: Update qoqa-compta cask
 
 # Cask updates do not require a GitHub Release in this tap. Homebrew reads
 # the cask file from the default branch and downloads the binary directly
@@ -7,7 +7,7 @@ name: Update cask
 
 on:
   repository_dispatch:
-    types: [update-cask]
+    types: [update-qoqa-compta-cask]
   workflow_dispatch:
     inputs:
       version:
@@ -18,7 +18,7 @@ on:
         required: false
 
 concurrency:
-  group: update-cask
+  group: update-qoqa-compta-cask
   cancel-in-progress: true
 
 jobs:
