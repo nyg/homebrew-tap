@@ -1,6 +1,6 @@
 cask "qoqa-compta" do
-  version "1.0.3"
-  sha256 "d44bd95231879a85a01cfa3a11fae494e53986acbf2bf71886d9f5a63eb4d44a"
+  version "1.0.4"
+  sha256 "80c969cebafb6a3f32be91a83f0ba1953f634a9e5a2b5a5278ca82a828878b52"
 
   url "https://github.com/nyg/qoqa-compta/releases/download/v#{version}/qoqa-compta-#{version}-macos-arm64.dmg"
   name "QoQa Compta"
