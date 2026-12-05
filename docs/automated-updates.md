@@ -79,10 +79,10 @@ Each cask has its own update workflow, dispatch event type, and PR branch prefix
 | Cask | Workflow | `repository_dispatch` type | PR branch |
 |---|---|---|---|
 | `crypto-tools` | [`update-crypto-tools-cask.yml`](../.github/workflows/update-crypto-tools-cask.yml) | `update-crypto-tools-cask` | `update-crypto-tools-<version>` |
-| `qoqa-compta` | [`update-cask.yml`](../.github/workflows/update-cask.yml) | `update-cask` | `update-qoqa-compta-<version>` |
+| `qoqa-compta` | [`update-qoqa-compta-cask.yml`](../.github/workflows/update-qoqa-compta-cask.yml) | `update-qoqa-compta-cask` | `update-qoqa-compta-<version>` |
 | `wiktionary-to-kindle` | [`update-wiktionary-to-kindle-cask.yml`](../.github/workflows/update-wiktionary-to-kindle-cask.yml) | `update-wiktionary-to-kindle-cask` | `update-wiktionary-to-kindle-<version>` |
 
-`update-cask.yml` is the original workflow and predates the other two, which is why it carries the generic name and dispatch type while only handling `qoqa-compta`. Apart from the package name, the DMG URL, and the cask path, all three are identical.
+Apart from the package name, the DMG URL, and the cask path, all three are identical.
 
 ### Overview
 
