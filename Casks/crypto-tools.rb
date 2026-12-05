@@ -1,6 +1,6 @@
 cask "crypto-tools" do
-  version "1.4.1"
-  sha256 "9c0ef32ae176a00d6ce5f768d353acac8058440d084bbecf2e92a5aadd901621"
+  version "1.5.0"
+  sha256 "de9e0508c8af52c2f19f1ea0a6eaf91f7a90129d9e46ba4bc4640c091efa0a70"
 
   url "https://github.com/nyg/crypto-tools/releases/download/v#{version}/crypto-tools-#{version}-macos-arm64.dmg"
   name "Crypto Tools"
