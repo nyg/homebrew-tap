@@ -1,8 +1,8 @@
 class Jmxsh < Formula
   desc "Command-line JMX client for monitoring and managing Java applications"
   homepage "https://github.com/nyg/jmxsh"
-  url "https://github.com/nyg/jmxsh/releases/download/v1.5.2/jmxsh-1.5.2.jar"
-  sha256 "c7c1f9da8a8f8f26d6c7f1a57f0494aef32cb6f0c600e4d997ee0116eb97436a"
+  url "https://github.com/nyg/jmxsh/releases/download/v1.5.3/jmxsh-1.5.3.jar"
+  sha256 "835e9c6072f38ade28e4aeb05d7bbc577b7f86daa0ca2ff881f696f79e1ccc0e"
   license "Apache-2.0"
 
   livecheck do
