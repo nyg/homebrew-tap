@@ -68,18 +68,21 @@ jobs:
           git push origin HEAD:refs/heads/"$PR_BRANCH" --force
           HEAD_SHA="$(git rev-parse HEAD)"
 
-          # Wait for GitHub to recalculate mergeability after force-push
+          # Right after the force-push, GitHub can still report the old head as CLEAN,
+          # and a merge then fails with "Base branch was modified". Wait for the pushed
+          # head and retry the merge until GitHub has recalculated mergeability.
           for i in $(seq 1 12); do
-            STATE="$(gh pr view "$PULL_REQUEST" --json mergeStateStatus --jq .mergeStateStatus)"
-            echo "Attempt $i: mergeStateStatus=$STATE"
-            if [ "$STATE" = "CLEAN" ] || [ "$STATE" = "UNSTABLE" ] || [ "$STATE" = "HAS_HOOKS" ]; then
-              break
-            fi
-            if [ "$i" -eq 12 ]; then
-              echo "::error::PR not mergeable after 60s (state: $STATE)"
-              exit 1
+            read -r PR_HEAD STATE <<< "$(gh pr view "$PULL_REQUEST" --json headRefOid,mergeStateStatus --jq '"\(.headRefOid) \(.mergeStateStatus)"')"
+            echo "Attempt $i: head=$PR_HEAD mergeStateStatus=$STATE"
+            if [ "$PR_HEAD" = "$HEAD_SHA" ]; then
+              case "$STATE" in
+                CLEAN|UNSTABLE|HAS_HOOKS)
+                  gh pr merge "$PULL_REQUEST" --squash --delete-branch --match-head-commit "$HEAD_SHA" && exit 0
+                  ;;
+              esac
             fi
             sleep 5
           done
 
-          gh pr merge "$PULL_REQUEST" --squash --delete-branch --match-head-commit "$HEAD_SHA"
+          echo "::error::PR #$PULL_REQUEST not merged after 60s (head: $PR_HEAD, state: $STATE)"
+          exit 1
