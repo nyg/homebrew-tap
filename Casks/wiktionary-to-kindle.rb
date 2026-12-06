@@ -1,6 +1,6 @@
 cask "wiktionary-to-kindle" do
-  version "2.3.0"
-  sha256 "0efe19eb1872840a9f8d0a7dc9aa05982aeac1a5b21850b40e338aa2e664379c"
+  version "2.3.1"
+  sha256 "afe21a102097744f80f9121a8416b1e5cfd3069f8b93f3b83ca0f9801471dc1d"
 
   url "https://github.com/nyg/wiktionary-to-kindle/releases/download/v#{version}/wiktionary-to-kindle-#{version}-macos-arm64.dmg"
   name "Wiktionary to Kindle"
