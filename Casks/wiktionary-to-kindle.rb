@@ -1,9 +1,9 @@
 cask "wiktionary-to-kindle" do
   arch arm: "arm64", intel: "x64"
 
-  version "2.5.0"
-  sha256 arm:   "549737688f7f82fd13e5b5a9b08a119f77b5bdaa57b6d54af2128c58a31cf536",
-         intel: "a066735b5694f4f969dd08a431d5823afcd58dfa15de467462efd81c9574a257"
+  version "2.5.1"
+  sha256 arm:   "287c13a575a48ffafa54b69004d45695d9db89afcc6cff5b15966f837eea20c2",
+         intel: "23fa31b2989b47fa8e18aad9eaa97f5e9dde68f4304394497ab89f6a6f9c283f"
 
   url "https://github.com/nyg/wiktionary-to-kindle/releases/download/v#{version}/wiktionary-to-kindle-#{version}-macos-#{arch}.dmg"
   name "Wiktionary to Kindle"
