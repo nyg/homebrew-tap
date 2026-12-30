@@ -29,9 +29,10 @@ release here; the JAR itself is downloaded from the upstream repository.
 | [wiktionary-to-kindle](https://github.com/nyg/wiktionary-to-kindle) | `Wiktionary to Kindle.app` | Converts Wiktionary data into Kindle-compatible MOBI dictionaries | `brew install --cask nyg/tap/wiktionary-to-kindle` |
 
 Each cask installs from a `<package>-<version>-macos-arm64.dmg` asset published
-on the upstream repository's GitHub release. Those DMGs are built on Apple
-Silicon runners, so they are **arm64-only**: the casks refuse to install on
-Intel Macs rather than leaving behind an app that cannot launch.
+on the upstream repository's GitHub release. `wiktionary-to-kindle` also has a
+`-macos-x64.dmg` for Intel Macs and needs macOS 15 or later. The other casks are
+**arm64-only**: they refuse to install on Intel Macs rather than leaving behind
+an app that cannot launch.
 
 The apps are ad-hoc signed but not notarized. Homebrew quarantines them on install, which makes Gatekeeper report them as "damaged", so each cask strips the quarantine attribute in a `postflight` step. If macOS still blocks the first launch, open **System Settings → Privacy & Security** and click **Open Anyway**.
 
