@@ -16,7 +16,7 @@ Both pipelines share the same test and routing stage; they differ only in what h
 
 ### Test
 
-[`tests.yml`](../.github/workflows/tests.yml), workflow name "brew test-bot". Runs on every pull request across `macos-26` and a Linux container. The casks are all `arm64`-only and the `jmxsh` bottle block has no `x86_64` macOS slot, so an Intel macOS runner produced nothing and only slowed every PR down. Always runs `brew test-bot --only-tap-syntax`; on pull requests it also runs `--only-formulae`, which builds bottles and uploads them as workflow artifacts. Casks produce no bottles, so for a cask PR this stage is effectively a syntax check.
+[`tests.yml`](../.github/workflows/tests.yml), workflow name "brew test-bot". Runs on every pull request across `macos-26` and a Linux container. A cask is only checked for syntax and the `jmxsh` bottle block has no `x86_64` macOS slot, so an Intel macOS runner produced nothing and only slowed every PR down. Always runs `brew test-bot --only-tap-syntax`; on pull requests it also runs `--only-formulae`, which builds bottles and uploads them as workflow artifacts. Casks produce no bottles, so for a cask PR this stage is effectively a syntax check.
 
 ### Route
 
@@ -82,7 +82,9 @@ Each cask has its own update workflow, dispatch event type, and PR branch prefix
 | `qoqa-compta` | [`update-qoqa-compta-cask.yml`](../.github/workflows/update-qoqa-compta-cask.yml) | `update-qoqa-compta-cask` | `update-qoqa-compta-<version>` |
 | `wiktionary-to-kindle` | [`update-wiktionary-to-kindle-cask.yml`](../.github/workflows/update-wiktionary-to-kindle-cask.yml) | `update-wiktionary-to-kindle-cask` | `update-wiktionary-to-kindle-<version>` |
 
-Apart from the package name, the DMG URL, and the cask path, all three are identical.
+Apart from the package name, the DMG URL, and the cask path, the first two are identical. The `wiktionary-to-kindle` one handles two DMGs, `-macos-arm64.dmg` and `-macos-x64.dmg`, whose checksums arrive as `dmg_sha256` and `dmg_x64_sha256` and go into the cask's `arm:` and `intel:` fields.
+
+The first `wiktionary-to-kindle` release with an Intel DMG also changes the shape of its cask: Intel support and macOS 15 as the minimum. `.github/patches/wiktionary-to-kindle-two-dmgs.patch` holds that change, because it is only right once the DMGs exist. The workflow applies the patch and deletes it, so the pull request of that release brings the new shape, the version and both checksums at once.
 
 ### Overview
 
