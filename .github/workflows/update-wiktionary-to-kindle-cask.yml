@@ -9,7 +9,10 @@ on:
         description: "Release version (e.g. 2.0.0 or v2.0.0)"
         required: true
       dmg_sha256:
-        description: "DMG SHA256 (leave empty to download and compute)"
+        description: "Apple Silicon DMG SHA256 (leave empty to download and compute)"
+        required: false
+      dmg_x64_sha256:
+        description: "Intel DMG SHA256 (leave empty to download and compute)"
         required: false
 
 concurrency:
@@ -27,67 +30,78 @@ jobs:
         run: |
           if [ "${{ github.event_name }}" = "repository_dispatch" ]; then
             VERSION="${{ github.event.client_payload.version }}"
-            DMG_SHA256="${{ github.event.client_payload.dmg_sha256 }}"
+            ARM_SHA256="${{ github.event.client_payload.dmg_sha256 }}"
+            X64_SHA256="${{ github.event.client_payload.dmg_x64_sha256 }}"
           else
             VERSION="${{ github.event.inputs.version }}"
-            DMG_SHA256="${{ github.event.inputs.dmg_sha256 }}"
+            ARM_SHA256="${{ github.event.inputs.dmg_sha256 }}"
+            X64_SHA256="${{ github.event.inputs.dmg_x64_sha256 }}"
           fi
 
           VERSION="${VERSION#v}"
-          # Release assets are named for the OS and CPU as of nyg/wiktionary-to-kindle#76; the DMG is
-          # built on an Apple Silicon runner. Versions up to 2.0.1 shipped as WiktionaryToKindle.dmg.
-          DMG_URL="https://github.com/nyg/wiktionary-to-kindle/releases/download/v${VERSION}/wiktionary-to-kindle-${VERSION}-macos-arm64.dmg"
+          DMG_URL="https://github.com/nyg/wiktionary-to-kindle/releases/download/v${VERSION}/wiktionary-to-kindle-${VERSION}-macos"
 
           {
             echo "version=$VERSION"
-            echo "dmg_url=$DMG_URL"
-            echo "dmg_sha256=$DMG_SHA256"
+            echo "arm_url=$DMG_URL-arm64.dmg"
+            echo "x64_url=$DMG_URL-x64.dmg"
+            echo "arm_sha256=$ARM_SHA256"
+            echo "x64_sha256=$X64_SHA256"
           } >> "$GITHUB_OUTPUT"
-
-      - name: Download DMG and compute SHA256
-        id: sha
-        if: steps.inputs.outputs.dmg_sha256 == ''
-        env:
-          DMG_URL: ${{ steps.inputs.outputs.dmg_url }}
-        run: |
-          for i in 1 2 3 4 5; do
-            if curl -fsSL --retry 3 -o wiktionary-to-kindle.dmg "$DMG_URL"; then
-              break
-            fi
-            echo "Attempt $i failed, retrying in 15s..."
-            sleep 15
-          done
-
-          if [ ! -f wiktionary-to-kindle.dmg ]; then
-            echo "::error::Failed to download DMG from $DMG_URL"
-            exit 1
-          fi
-
-          SHA256=$(sha256sum wiktionary-to-kindle.dmg | awk '{print $1}')
-          echo "sha256=$SHA256" >> "$GITHUB_OUTPUT"
-          rm wiktionary-to-kindle.dmg
 
       - name: Resolve SHA256
         id: resolved
+        env:
+          ARM_URL: ${{ steps.inputs.outputs.arm_url }}
+          X64_URL: ${{ steps.inputs.outputs.x64_url }}
+          ARM_SHA256: ${{ steps.inputs.outputs.arm_sha256 }}
+          X64_SHA256: ${{ steps.inputs.outputs.x64_sha256 }}
         run: |
-          SHA256="${{ steps.inputs.outputs.dmg_sha256 }}"
-          if [ -z "$SHA256" ]; then
-            SHA256="${{ steps.sha.outputs.sha256 }}"
+          compute_sha256() {
+            for i in 1 2 3 4 5; do
+              if curl -fsSL --retry 3 -o wiktionary-to-kindle.dmg "$1"; then
+                sha256sum wiktionary-to-kindle.dmg | awk '{print $1}'
+                rm wiktionary-to-kindle.dmg
+                return
+              fi
+              echo "Attempt $i failed, retrying in 15s..." >&2
+              sleep 15
+            done
+            echo "::error::Failed to download DMG from $1" >&2
+            return 1
+          }
+
+          ARM_SHA256="${ARM_SHA256:-$(compute_sha256 "$ARM_URL")}"
+          X64_SHA256="${X64_SHA256:-$(compute_sha256 "$X64_URL")}"
+          echo "arm_sha256=$ARM_SHA256" >> "$GITHUB_OUTPUT"
+          echo "x64_sha256=$X64_SHA256" >> "$GITHUB_OUTPUT"
+
+      # The first release with an Intel DMG also raises the minimum macOS to 15. Until its DMGs exist
+      # the cask has to stay as it is, so its new shape waits in a patch and lands with their checksums.
+      # Delete this step once the patch is gone.
+      - name: Switch the cask to two DMGs
+        run: |
+          PATCH=".github/patches/wiktionary-to-kindle-two-dmgs.patch"
+          if [ -f "$PATCH" ]; then
+            git apply "$PATCH"
+            rm "$PATCH"
           fi
-          echo "sha256=$SHA256" >> "$GITHUB_OUTPUT"
 
       - name: Update cask
         env:
           VERSION: ${{ steps.inputs.outputs.version }}
-          SHA256: ${{ steps.resolved.outputs.sha256 }}
+          ARM_SHA256: ${{ steps.resolved.outputs.arm_sha256 }}
+          X64_SHA256: ${{ steps.resolved.outputs.x64_sha256 }}
         run: |
           CASK="Casks/wiktionary-to-kindle.rb"
 
           sed -i "s|version \"[^\"]*\"|version \"${VERSION}\"|" "$CASK"
-          sed -i "s|sha256 \"[a-f0-9]\{64\}\"|sha256 \"${SHA256}\"|" "$CASK"
+          sed -i "s|arm:   \"[a-f0-9]\{64\}\"|arm:   \"${ARM_SHA256}\"|" "$CASK"
+          sed -i "s|intel: \"[a-f0-9]\{64\}\"|intel: \"${X64_SHA256}\"|" "$CASK"
 
           grep -q "version \"${VERSION}\"" "$CASK" || { echo "::error::Version replacement failed"; exit 1; }
-          grep -q "sha256 \"${SHA256}\"" "$CASK" || { echo "::error::SHA256 replacement failed"; exit 1; }
+          grep -q "arm:   \"${ARM_SHA256}\"" "$CASK" || { echo "::error::Apple Silicon SHA256 replacement failed"; exit 1; }
+          grep -q "intel: \"${X64_SHA256}\"" "$CASK" || { echo "::error::Intel SHA256 replacement failed"; exit 1; }
 
       - name: Create pull request
         uses: peter-evans/create-pull-request@3ffccacd46053766916f087ce41d627c0b8cf2d1 # v8.1.3
@@ -98,7 +112,9 @@ jobs:
           body: |
             Automated cask update for wiktionary-to-kindle ${{ steps.inputs.outputs.version }}.
 
-            - **DMG:** `${{ steps.inputs.outputs.dmg_url }}`
-            - **SHA256:** `${{ steps.resolved.outputs.sha256 }}`
+            - **Apple Silicon DMG:** `${{ steps.inputs.outputs.arm_url }}`
+            - **SHA256:** `${{ steps.resolved.outputs.arm_sha256 }}`
+            - **Intel DMG:** `${{ steps.inputs.outputs.x64_url }}`
+            - **SHA256:** `${{ steps.resolved.outputs.x64_sha256 }}`
           branch: "update-wiktionary-to-kindle-${{ steps.inputs.outputs.version }}"
           delete-branch: true

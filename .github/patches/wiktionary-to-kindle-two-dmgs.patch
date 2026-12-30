@@ -1,0 +1,49 @@
+diff --git a/Casks/wiktionary-to-kindle.rb b/Casks/wiktionary-to-kindle.rb
+index 95e5816..b116510 100644
+--- a/Casks/wiktionary-to-kindle.rb
++++ b/Casks/wiktionary-to-kindle.rb
+@@ -1,8 +1,11 @@
+ cask "wiktionary-to-kindle" do
++  arch arm: "arm64", intel: "x64"
++
+   version "2.4.1"
+-  sha256 "d4c4983737d5a534814ca379653c16ca2e185d8df44b8a38017dcbb0790fac10"
++  sha256 arm:   "d4c4983737d5a534814ca379653c16ca2e185d8df44b8a38017dcbb0790fac10",
++         intel: "0000000000000000000000000000000000000000000000000000000000000000"
+ 
+-  url "https://github.com/nyg/wiktionary-to-kindle/releases/download/v#{version}/wiktionary-to-kindle-#{version}-macos-arm64.dmg"
++  url "https://github.com/nyg/wiktionary-to-kindle/releases/download/v#{version}/wiktionary-to-kindle-#{version}-macos-#{arch}.dmg"
+   name "Wiktionary to Kindle"
+   desc "Converts Wiktionary data into Kindle-compatible MOBI dictionaries"
+   homepage "https://github.com/nyg/wiktionary-to-kindle"
+@@ -12,11 +15,7 @@ cask "wiktionary-to-kindle" do
+     strategy :github_latest
+   end
+ 
+-  # The DMG is built on an Apple Silicon runner, so its bundled runtime is arm64-only. Rosetta
+-  # cannot help here — it translates x86_64 to arm64, not the reverse — so an Intel Mac genuinely
+-  # cannot run this build.
+-  depends_on arch: :arm64
+-  depends_on :macos
++  depends_on macos: :sequoia
+ 
+   app "Wiktionary to Kindle.app"
+ 
+diff --git a/README.md b/README.md
+index 874677c..d67256b 100644
+--- a/README.md
++++ b/README.md
+@@ -29,9 +29,10 @@ release here; the JAR itself is downloaded from the upstream repository.
+ | [wiktionary-to-kindle](https://github.com/nyg/wiktionary-to-kindle) | `Wiktionary to Kindle.app` | Converts Wiktionary data into Kindle-compatible MOBI dictionaries | `brew install --cask nyg/tap/wiktionary-to-kindle` |
+ 
+ Each cask installs from a `<package>-<version>-macos-arm64.dmg` asset published
+-on the upstream repository's GitHub release. Those DMGs are built on Apple
+-Silicon runners, so they are **arm64-only**: the casks refuse to install on
+-Intel Macs rather than leaving behind an app that cannot launch.
++on the upstream repository's GitHub release. `wiktionary-to-kindle` also has a
++`-macos-x64.dmg` for Intel Macs and needs macOS 15 or later. The other casks are
++**arm64-only**: they refuse to install on Intel Macs rather than leaving behind
++an app that cannot launch.
+ 
+ The apps are ad-hoc signed but not notarized. Homebrew quarantines them on install, which makes Gatekeeper report them as "damaged", so each cask strips the quarantine attribute in a `postflight` step. If macOS still blocks the first launch, open **System Settings → Privacy & Security** and click **Open Anyway**.
+ 
