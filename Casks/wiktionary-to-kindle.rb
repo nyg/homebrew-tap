@@ -1,8 +1,11 @@
 cask "wiktionary-to-kindle" do
-  version "2.4.1"
-  sha256 "d4c4983737d5a534814ca379653c16ca2e185d8df44b8a38017dcbb0790fac10"
+  arch arm: "arm64", intel: "x64"
 
-  url "https://github.com/nyg/wiktionary-to-kindle/releases/download/v#{version}/wiktionary-to-kindle-#{version}-macos-arm64.dmg"
+  version "2.5.0"
+  sha256 arm:   "549737688f7f82fd13e5b5a9b08a119f77b5bdaa57b6d54af2128c58a31cf536",
+         intel: "a066735b5694f4f969dd08a431d5823afcd58dfa15de467462efd81c9574a257"
+
+  url "https://github.com/nyg/wiktionary-to-kindle/releases/download/v#{version}/wiktionary-to-kindle-#{version}-macos-#{arch}.dmg"
   name "Wiktionary to Kindle"
   desc "Converts Wiktionary data into Kindle-compatible MOBI dictionaries"
   homepage "https://github.com/nyg/wiktionary-to-kindle"
@@ -12,11 +15,7 @@ cask "wiktionary-to-kindle" do
     strategy :github_latest
   end
 
-  # The DMG is built on an Apple Silicon runner, so its bundled runtime is arm64-only. Rosetta
-  # cannot help here — it translates x86_64 to arm64, not the reverse — so an Intel Mac genuinely
-  # cannot run this build.
-  depends_on arch: :arm64
-  depends_on :macos
+  depends_on macos: :sequoia
 
   app "Wiktionary to Kindle.app"
 
